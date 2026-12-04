@@ -1,3 +1,8 @@
 import {Routes} from '@angular/router';
-import {HealthStore} from './features/workspace/health.store';
-export const routes:Routes=[{path:'',providers:[HealthStore],loadComponent:()=>import('./features/workspace/workspace').then(m=>m.Workspace)},{path:'**',redirectTo:''}];
+
+const loadWorkspace = () => import('./features/workspace/workspace').then(m => m.Workspace);
+export const routes: Routes = [
+  {path: '', loadComponent: loadWorkspace},
+  {path: 'auth/callback', loadComponent: loadWorkspace},
+  {path: '**', redirectTo: ''}
+];

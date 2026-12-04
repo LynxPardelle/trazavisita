@@ -1,10 +1,5 @@
-# Base local de Servicios en Campo
-Angular 22.3.0, NgRx Signals 22.0.1 y Node.js 24. Aplicación standalone, ruta lazy y estado por ruta. GET /api/health consulta el mismo handler que Lambda; las rutas de negocio permanecen pendientes de identidad y autorización.
-## Verificación
-Ejecutar desde la raíz: npm --prefix web ci, npm test, npm run check:config, npm run test:web y npm run build:web.
-## Uso local
-Abrir dos terminales: npm run dev:api y npm run dev:web. API en 127.0.0.1:4201 y Angular en localhost:4200. El proxy web/proxy.conf.json conecta /api al backend local.
-## Ambientes
-development usa rama development; testing usa testing; production usa main. infra/environments.json asigna un stack independiente a cada uno. Angular soporta builds --configuration development/testing/production sin incluir secretos.
-## Infraestructura
-cfn-lint -t infra/template.yaml valida la plantilla. Desde infra/: sam build --config-env development y sam deploy --config-env development. El despliegue real y el alojamiento web requieren configurar AWS conforme al plan; esta preparación no crea recursos.
+# Base local de TrazaVisita
+
+Instalar con `npm --prefix services ci` y `npm --prefix web ci`, usando Node 24. Ejecutar los comandos de verificación del [README](../README.md). El navegador Angular y el renderizador comparten la compilación `npm run build:web`. A continuación `npm run package:web` incorpora el handler y el inventario de archivos públicos y `npm run smoke:web` invoca el artefacto como Lambda.
+
+Para inspeccionar el frontend con el health local, usar dos terminales: `npm run dev:api` y `npm run dev:web`. Angular usa localhost:4200 y el proxy dirige /api a 127.0.0.1:4201. El servidor local de health no emite tokens ni concede membresías de prueba. El inicio de sesión de un ambiente utiliza su archivo público /app-config.json, servido por la Lambda web. La gestión de membresías está descrita en [membresias.md](membresias.md).

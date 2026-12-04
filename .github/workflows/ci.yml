@@ -21,6 +21,12 @@ jobs:
     name: zoo/ci
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:3.3.0
+        ports: ['8000:8000']
+    env:
+      FIELD_DYNAMODB_TEST_PORT: '8000'
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -33,25 +39,30 @@ jobs:
         python-version: '3.12'
     - run: python -m pip install cfn-lint==1.60.1
     - run: npm run check:config
+    - run: npm --prefix services ci
     - run: npm test
-    - run: cfn-lint -t infra/template.yaml
+    - run: node --test services/identity/dynamodb-local.integration.mjs
+    - run: cfn-lint -t infra/template.yaml infra/web.yaml
     - run: npm --prefix web ci
     - run: npm run test:web
     - run: npm run build:web
+    - run: npm run package:web
+    - run: npm run smoke:web
     - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: web-${{ github.sha }}
-        path: web/dist/
+        path: web/dist/trazavisita/
         if-no-files-found: error
         retention-days: 7
-  deploy-backend:
-    name: Backend del ambiente
+  deploy:
+    name: API y web del ambiente
     needs: verify
     if: github.event_name != 'pull_request' && vars.ENABLE_AWS_DEPLOY == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     permissions:
       contents: read
+      actions: read
       id-token: write
     environment:
       name: ${{ github.ref_name == 'main' && 'production' || github.ref_name == 'testing' && 'testing' || 'development' }}
@@ -67,11 +78,20 @@ jobs:
       env:
         AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
         AWS_REGION: ${{ vars.AWS_REGION }}
+        WEB_CERTIFICATE_ARN: ${{ vars.WEB_CERTIFICATE_ARN }}
+        WEB_HOSTED_ZONE_ID: ${{ vars.WEB_HOSTED_ZONE_ID }}
       run: |
         node tools/check-config.mjs "$GITHUB_REF_NAME"
         test -n "$AWS_DEPLOY_ROLE_ARN" && test -n "$AWS_REGION"
+        test -n "$WEB_CERTIFICATE_ARN" && test -n "$WEB_HOSTED_ZONE_ID"
         stage=$(node --input-type=module -e "import {stageForBranch} from './tools/check-config.mjs'; console.log(stageForBranch(process.env.GITHUB_REF_NAME))")
         echo "DEPLOY_STAGE=$stage" >> "$GITHUB_ENV"
+    - name: Recuperar el paquete SSR verificado en esta ejecución
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh run download "$GITHUB_RUN_ID" --name "web-$GITHUB_SHA" --dir web/dist/trazavisita
+        node tools/smoke-web.mjs
     - uses: aws-actions/setup-sam@f84ec7d548307efafe33230528756de3c5841a17
       with:
         use-installer: true
@@ -89,3 +109,17 @@ jobs:
         stack=$(node --input-type=module -e "import fs from 'node:fs'; console.log(JSON.parse(fs.readFileSync('infra/environments.json'))[process.env.DEPLOY_STAGE].stackName)")
         api=$(aws cloudformation describe-stacks --stack-name "$stack" --query "Stacks[0].Outputs[?OutputKey=='HealthUrl'].OutputValue | [0]" --output text)
         curl --fail --silent --show-error "$api" | node --input-type=module -e "let text='';for await(const chunk of process.stdin)text+=chunk;const result=JSON.parse(text);if(result.status!=='ok'||result.stage!==process.env.DEPLOY_STAGE)process.exit(1);console.log('Backend verified')"
+    - name: Publicar web del ambiente y comprobar HTTPS
+      env:
+        WEB_CERTIFICATE_ARN: ${{ vars.WEB_CERTIFICATE_ARN }}
+        WEB_HOSTED_ZONE_ID: ${{ vars.WEB_HOSTED_ZONE_ID }}
+      run: |
+        stack="trazavisita-$DEPLOY_STAGE"
+        outputs=$(aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0].Outputs' --output json)
+        output() { jq -er --arg key "$1" '.[] | select(.OutputKey == $key) | .OutputValue' <<<"$outputs"; }
+        sam deploy --template-file infra/web.yaml --stack-name "$stack-web" --resolve-s3 --capabilities CAPABILITY_IAM --no-confirm-changeset --no-fail-on-empty-changeset \
+          --parameter-overrides "Stage=$DEPLOY_STAGE" "ApiId=$(output ProductApiId)" "CognitoDomain=$(output CognitoDomain)" "ClientId=$(output ClientId)" "CertificateArn=$WEB_CERTIFICATE_ARN" "HostedZoneId=$WEB_HOSTED_ZONE_ID"
+        site=$(aws cloudformation describe-stacks --stack-name "$stack-web" --query "Stacks[0].Outputs[?OutputKey=='SiteUrl'].OutputValue | [0]" --output text)
+        curl --fail --retry 6 --retry-all-errors --silent --show-error "$site/" | grep 'ng-server-context=' > /dev/null
+        curl --fail --silent --show-error "$site/api/health" | jq -e --arg stage "$DEPLOY_STAGE" '.stage == $stage and .service == "trazavisita"'
+        test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$site/api/session")" = 401

@@ -1,47 +1,29 @@
-# Servicios en Campo
+# TrazaVisita
 
-Asignar y cerrar órdenes de servicio para clientes con horario, unidad responsable y evidencia de atención.
+Agenda y seguimiento de órdenes de servicio para cuadrillas. Un coordinador crea una orden, asigna una unidad y consulta el historial. El operador inicia la visita, registra evidencia y la cierra. Dominio de producción configurado: `trazavisita.lynxpardelle.com`.
 
-Producto nuevo de ZooBeriah Systems inspirado en el dominio de [BCAN](https://github.com/LynxPardelle/BCAN). La base se escribió de forma independiente: no incluye código, marca, contenido ni datos del proyecto de referencia.
+## Aplicación
 
-## Alcance de esta preparación
+Angular standalone y NgRx SignalStore, con renderizado por petición en una Lambda Node.js 24 detrás de CloudFront. La API del mismo origen dirige las peticiones a las Lambdas de salud, identidad, despacho y evidencia. Cognito autentica al usuario y el backend resuelve organización, rol y unidades mediante su membresía activa. DynamoDB guarda órdenes y reservas. La evidencia se sube a S3 privado con autorizaciones temporales.
 
-- Frontend Angular 22.3 con componentes standalone y NgRx SignalStore.
-- Endpoint serverless `GET /api/health`; infraestructura SAM con Lambda Node.js 24 ARM64, HTTP API y almacenamiento DynamoDB bajo demanda, más bucket privado para evidencia.
-- Modelo de dominio puro con seis pruebas de reglas. `services/domain/order.mjs` ofrece `assignOrder` y `transitionOrder`: controla organización, versión esperada, traslapes, estados válidos y evidencia al completar. Son funciones puras; no reservan capacidad ni escriben en AWS.
-- Plan por fases para conectar identidad, persistencia, interfaz y piloto. El flujo comercial todavía no está disponible de extremo a extremo.
+## Verificación local
 
-## Arranque y comprobación
+Usar Node 24 desde la raíz:
 
-Desde la raíz, usar los scripts de `package.json` para preparar y arrancar la base. Comandos directos de comprobación:
-
-```powershell
-node --test services/domain/order.test.mjs
+```sh
+npm --prefix services ci
 npm --prefix web ci
-npm --prefix web run build
+npm test
+npm run check:config
+npm run test:web
+npm run build:web
+npm run package:web
+npm run smoke:web
 ```
 
-La consola Angular de preparación consulta el health mediante el proxy local. Las pruebas de dominio no necesitan AWS ni credenciales. El comando de servidor local y el resto de las verificaciones están definidos en los scripts de la raíz.
+El paquete verificable de Lambda queda en `web/dist/trazavisita/`. El piloto en AWS y la activación de los dominios se registran por separado. Las órdenes del piloto utilizan usuarios y datos sintéticos.
 
-## Documentación
-
-- [Producto](docs/PRODUCTO.md): comprador, flujo, límites y validación comercial.
-- [Arquitectura](docs/architecture/ARCHITECTURE.md) y [diagrama](docs/architecture/diagram.mmd).
-- [Plan ejecutable](plan/architecture-foundation-1.md): el primer trabajo pendiente es `TASK-002`: identidad, membresía y permisos de coordinador/operador antes de publicar una ruta de negocio.
-- [Operación](docs/operacion.md): ambientes, despliegue futuro, verificación y reversión.
-- [Procedencia](docs/PROVENANCE.md): separación del proyecto original.
-
-## Ambientes
-
-| Ambiente | Rama | Stack |
-|---|---|---|
-| development | development | servicios-en-campo-development |
-| testing | testing | servicios-en-campo-testing |
-| production | main | servicios-en-campo-production |
-
-Los cambios siguen `development → testing → main` mediante PR. Las plantillas y configuración están preparadas; crear el repositorio y sus ambientes no equivale a desplegar recursos de AWS.
-
-
-## Base compartida y operación local
-
-Ver [base local](docs/BASE-LOCAL.md) y [promoción](docs/promocion.md). Instalar con npm --prefix web ci; validar con npm test, npm run check:config, npm run test:web y npm run build:web. Para el recorrido local abrir dos terminales: npm run dev:api y npm run dev:web. Los resultados de preparación quedarán en [verificación](docs/VERIFICACION.md).
+- [Producto](docs/PRODUCTO.md) y [arquitectura](docs/architecture/ARCHITECTURE.md)
+- [Plan y criterios de aceptación](plan/architecture-foundation-1.md)
+- [Base local](docs/BASE-LOCAL.md), [operación](docs/operacion.md), [membresías](docs/membresias.md) y [promoción](docs/promocion.md)
+- [Verificación](docs/VERIFICACION.md) y [procedencia](docs/PROVENANCE.md)

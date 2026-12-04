@@ -1,0 +1,25 @@
+{
+  "name": "trazavisita-services",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "3.1184.0",
+    "@aws-sdk/client-s3": "3.1184.0",
+    "@aws-sdk/lib-dynamodb": "3.1184.0",
+    "@aws-sdk/s3-presigned-post": "3.1184.0",
+    "@aws-sdk/s3-request-presigner": "3.1172.0"
+  },
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "files": [
+    "identity/handler.mjs",
+    "identity/memberships.mjs",
+    "shared/*.mjs",
+    "domain/order.mjs",
+    "dispatch/handler.mjs",
+    "dispatch/repository.mjs",
+    "evidence/handler.mjs"
+  ]
+}

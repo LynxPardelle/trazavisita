@@ -2,9 +2,9 @@
 
 | Ambiente GitHub | Rama exacta | Stack |
 | --- | --- | --- |
-| development | development | servicios-en-campo-development |
-| testing | testing | servicios-en-campo-testing |
-| production | main | servicios-en-campo-production |
+| development | development | trazavisita-development |
+| testing | testing | trazavisita-testing |
+| production | main | trazavisita-production |
 
 El cambio entra en development. Se promueve por PR development → testing → main usando merge commits. Testing y main requieren zoo/ci y zoo/promotion/testing o zoo/promotion/production. Los tres carriles bloquean borrado y force push; no hay bypass configurado.
 
@@ -14,9 +14,9 @@ Se conserva el modelo de cero aprobaciones obligatorias de la primera ronda para
 
 ## Conexión AWS pendiente
 
-El deploy está desactivado por defecto: sólo se habilita con ENABLE_AWS_DEPLOY=true como variable de repositorio después de configurar y probar los ambientes. AWS_DEPLOY_ROLE_ARN y AWS_REGION son variables de cada GitHub Environment; no se almacenan claves AWS de larga duración. El rol debe aceptar OIDC aud=sts.amazonaws.com y sub=repo:LynxPardelle/servicios-en-campo:environment:<ambiente>, limitado a su stack y recursos.
+El deploy está desactivado por defecto: sólo se habilita con ENABLE_AWS_DEPLOY=true como variable de repositorio después de configurar y probar los ambientes. AWS_DEPLOY_ROLE_ARN y AWS_REGION son variables de cada GitHub Environment; no se almacenan claves AWS de larga duración. El rol debe aceptar OIDC aud=sts.amazonaws.com y sub=repo:LynxPardelle/trazavisita:environment:<ambiente>, limitado a su stack y recursos.
 
-El job de despliegue depende de CI, comprueba la rama y sólo despliega el backend. Comprueba el output HealthUrl y el ambiente devuelto. El artefacto Angular se guarda en Actions; su alojamiento web se completa en la siguiente fase. No se han provisionado cuentas, roles, dominios ni certificados.
+El job depende de CI y comprueba la rama. Despliega primero el backend y después el stack web del ambiente con el paquete SSR verificado. Comprueba health, HTML y el rechazo de una sesión anónima. El certificado y la zona se especifican mediante WEB_CERTIFICATE_ARN y WEB_HOSTED_ZONE_ID del ambiente.
 
 ## Verificación y reversión
 
