@@ -1,4 +1,4 @@
-# Servicios en Campo
+# TrazaVisita
 
 ## Problema y comprador
 
@@ -10,7 +10,7 @@ Cliente inicial: Coordinadores de equipos que realizan instalaciones, asistencia
 
 Crear orden → asignar unidad libre → iniciar visita → adjuntar evidencia → cerrar orden → consultar historial.
 
-La primera versión debe completar este flujo con una organización y usuarios de prueba. La preparación actual contiene la base técnica y reglas puras; la persistencia, autenticación y operación comercial se implementan por fases.
+El nombre TrazaVisita describe la trazabilidad de cada visita desde la asignación hasta el cierre con evidencia. El frontend y los servicios implementan este recorrido. El piloto debe comprobarlo con una organización y usuarios sintéticos en los ambientes inferiores.
 
 ## Modelo de ingresos y validación
 
@@ -34,7 +34,7 @@ Optimización automática de rutas, rastreo continuo de ubicación, expedientes 
 
 Organizaciones separadas por membresías verificadas. El navegador nunca define su autoridad enviando un `organizationId`. Usar datos sintéticos hasta pasar las pruebas de permisos, respaldo y retención. El modelo conceptual proviene de BCAN; toda la implementación y el diseño de este producto son propios.
 
-## Primera tarea
+## Siguiente hito
 
-`TASK-002`: identidad, membresía y permisos de coordinador/operador antes de publicar una ruta de negocio.
+`TASK-006`: verificar el flujo con coordinador y operador en development y testing, medir resultados y probar la recuperación antes de promover a producción.
 

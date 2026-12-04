@@ -1,0 +1,109 @@
+<section class="workhead">
+  <div><p class="eyebrow">Operación en campo</p><h1>Agenda de visitas</h1></div>
+  @if (session.member()?.role === 'coordinator') {
+    <button class="primary" [disabled]="store.busy()" (click)="panel.set('new')"><span aria-hidden="true">＋</span> Nueva orden</button>
+  }
+</section>
+
+@if (store.error()) {<p class="feedback error" role="alert">{{store.error()}}</p>}
+@if (store.notice()) {<p class="feedback success" role="status">{{store.notice()}}</p>}
+
+@if (panel() === 'new') {
+  <section class="sheet" aria-labelledby="new-title">
+    <button class="back" (click)="panel.set('list')" [disabled]="store.busy()">← Volver a la agenda</button>
+    <h2 id="new-title">Nueva orden</h2>
+    <form #creation="ngForm" (ngSubmit)="create()" class="fields">
+      <label>Cliente<input required maxlength="160" name="client" [(ngModel)]="draft.client" autocomplete="off"></label>
+      <label>Servicio<input required maxlength="240" name="service" [(ngModel)]="draft.service"></label>
+      <label>Dirección<textarea required rows="2" maxlength="400" name="address" [(ngModel)]="draft.address"></textarea></label>
+      <button class="primary" [disabled]="store.busy() || !creation.valid || !draft.client.trim() || !draft.service.trim() || !draft.address.trim()">Crear orden</button>
+    </form>
+  </section>
+} @else if (panel() === 'detail' && selected(); as order) {
+  <section class="sheet">
+    <button class="back" (click)="panel.set('list')" [disabled]="store.busy()">← Volver a la agenda</button>
+    <p class="eyebrow">Orden de servicio</p>
+    <h2>{{order.service}}</h2>
+    <p class="pill" [attr.data-status]="order.status">{{statusText[order.status]}}</p>
+    <dl class="metadata">
+      <div><dt>Cliente</dt><dd>{{order.client}}</dd></div><div><dt>Dirección</dt><dd>{{order.address}}</dd></div>
+      @if (order.assignment; as a) {
+        <div><dt>Unidad</dt><dd>{{a.unitId}}</dd></div>
+        <div><dt>Horario local</dt><dd>{{a.startsAt | date:'dd/MM/yyyy HH:mm'}} – {{a.endsAt | date:'dd/MM/yyyy HH:mm'}}</dd></div>
+      }
+    </dl>
+    @if (order.status === 'requested' && session.member()?.role === 'coordinator') {
+      <h3>Asignar unidad</h3>
+      <form class="fields" #reservation="ngForm" (ngSubmit)="assign()">
+        <label>Unidad<input required name="unit" maxlength="128" [(ngModel)]="assignment.unitId"></label>
+        <div class="pair">
+          <label>Inicio<input required name="start" type="datetime-local" step="900" [(ngModel)]="assignment.starts"></label>
+          <label>Fin<input required name="end" type="datetime-local" step="900" [(ngModel)]="assignment.ends"></label>
+        </div>
+        <small>Horario de {{timezone()}} · Intervalos de 15 minutos, máximo 8 horas.</small>
+        <button class="primary" [disabled]="store.busy() || !reservation.valid">Confirmar asignación</button>
+      </form>
+    }
+    @if (order.status === 'assigned') {
+      <button class="primary" [disabled]="store.busy()" (click)="store.transition(order, 'in_progress')">Iniciar visita</button>
+    }
+    @if (order.status === 'in_progress') {
+      <h3>Cierre de visita</h3>
+      <div class="fields"><label>Evidencia de atención
+        <input #attachment type="file" accept="image/jpeg,image/png,application/pdf" (change)="file = attachment.files?.item(0) ?? null">
+      </label><small>JPG, PNG o PDF de hasta 5 MiB.</small>
+      <button class="primary" [disabled]="!file || store.busy()" (click)="store.transition(order, 'completed', file)">Adjuntar y cerrar visita</button></div>
+    }
+    @if (order.evidenceId && order.status === 'completed') {
+      <button class="secondary" [disabled]="store.busy()" (click)="store.openEvidence(order)">Ver evidencia</button>
+    }
+    @if (session.member()?.role === 'coordinator' && (order.status === 'requested' || order.status === 'assigned')) {
+      @if (!confirmingCancel()) {
+        <button class="back" [disabled]="store.busy()" (click)="confirmingCancel.set(true)">Cancelar orden</button>
+      } @else {
+        <p>¿Cancelar esta orden?</p>
+        <button class="secondary" [disabled]="store.busy()" (click)="confirmingCancel.set(false)">Conservar orden</button>
+        <button class="danger" [disabled]="store.busy()" (click)="store.transition(order, 'cancelled')">Sí, cancelar</button>
+      }
+    }
+    <div class="history"><h3>Historial</h3>
+      @if (store.historyBusy()) {<p role="status">Cargando historial…</p>}
+      @else if (store.historyError()) {<p role="alert">{{store.historyError()}}</p><button class="secondary" (click)="store.select(order.id)">Reintentar</button>}
+      @else {
+        <ol>
+          @for (event of store.events(); track event.version) {
+            <li><strong>{{statusText[event.status]}}</strong> <span>{{event.at | date:'dd/MM/yyyy HH:mm'}} · {{event.actor}}</span></li>
+          } @empty {<li>Sin movimientos registrados.</li>}
+        </ol>
+      }
+    </div>
+  </section>
+} @else {
+  <section class="sheet">
+    <div class="section-title"><h2>Órdenes de servicio</h2>
+      <button class="secondary" [disabled]="store.busy()" (click)="store.load()">Actualizar</button>
+    </div>
+    <div class="filters">
+      <label>Buscar<input type="search" placeholder="Cliente, servicio, dirección o unidad" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
+      <label>Estado<select [ngModel]="filter()" (ngModelChange)="filter.set($event)">
+        <option value="">Todos los estados</option><option value="requested">Por asignar</option><option value="assigned">Asignada</option>
+        <option value="in_progress">En visita</option><option value="completed">Cerrada</option><option value="cancelled">Cancelada</option>
+      </select></label>
+    </div>
+    @for (order of visible(); track order.id) {
+      <button class="order" (click)="select(order.id)" [disabled]="store.busy()">
+        <span class="order-main"><strong>{{order.service}}</strong><span>{{order.client}} · {{order.address}}</span></span>
+        <span class="scheduled">@if (order.assignment; as a) { {{a.startsAt | date:'dd/MM · HH:mm'}} · {{a.unitId}} } @else { Sin horario }</span>
+        <span class="pill" [attr.data-status]="order.status">{{statusText[order.status]}}</span><span aria-hidden="true">→</span>
+      </button>
+    } @empty {
+      @if (store.busy() || (!store.loaded() && !store.error())) {<p class="empty" role="status">Cargando órdenes…</p>}
+      @else if (store.loaded()) {
+        <div class="empty"><h3>{{search() || filter() ? 'Ninguna orden coincide' : 'Aún no hay órdenes'}}</h3>
+          <p>{{search() || filter() ? 'Cambia los filtros para consultar otras visitas.' : session.member()?.role === 'coordinator' ? 'Crea una orden para programar la primera visita.' : 'Tus visitas aparecerán aquí cuando te asignen una unidad.'}}</p>
+        </div>
+      }
+    }
+    @if (store.cursor()) {<button class="secondary" [disabled]="store.busy()" (click)="store.load(true)">Cargar más órdenes</button>}
+  </section>
+}

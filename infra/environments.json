@@ -3,19 +3,19 @@
     "branch": "development",
     "stage": "development",
     "samConfigEnv": "development",
-    "stackName": "servicios-en-campo-development"
+    "stackName": "trazavisita-development"
   },
   "testing": {
     "branch": "testing",
     "stage": "testing",
     "samConfigEnv": "testing",
-    "stackName": "servicios-en-campo-testing"
+    "stackName": "trazavisita-testing"
   },
   "production": {
     "branch": "main",
     "stage": "production",
     "samConfigEnv": "production",
-    "stackName": "servicios-en-campo-production"
+    "stackName": "trazavisita-production"
   }
 }
 

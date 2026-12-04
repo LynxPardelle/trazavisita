@@ -1,0 +1,38 @@
+<header class="masthead">
+  <div class="identity"><span aria-hidden="true" class="logo"><i></i><i></i></span><span>TrazaVisita</span></div>
+  @if (session.member(); as member) {
+    <div class="account"><span>{{member.role === 'coordinator' ? 'Coordinador' : 'Operador'}}</span><button class="secondary" (click)="session.logout()">Salir</button></div>
+  } @else {<span class="company">ZooBeriah Systems</span>}
+</header>
+<main>
+  @if (session.member()) {<app-dispatch />}
+  @else {
+    <div class="entry">
+      <section class="entry-copy" aria-labelledby="welcome">
+        <p class="eyebrow">Gestión de servicios en campo</p>
+        <h1 id="welcome">Cada visita,<br>de principio<br><em>a fin.</em></h1>
+        <p class="intro">Asigna una unidad, coordina la atención en sitio y cierra cada orden con su evidencia.</p>
+        <button class="primary entry-button" [disabled]="session.busy()" (click)="session.login()">{{session.busy() ? 'Conectando…' : 'Acceder a mi equipo'}} <span aria-hidden="true">↗</span></button>
+        @if (session.error()) {<p class="feedback error" role="alert">{{session.error()}}</p>}
+      </section>
+      <aside class="route-sheet" aria-labelledby="route-caption">
+        <div class="route-header"><span class="cross" aria-hidden="true">✛</span><span>TrazaVisita / Operación</span></div>
+        <h2 id="route-caption">Ruta de una visita</h2>
+        <ol class="route-stops">
+          <li><span>01</span><div><strong>Asignar</strong><small>Unidad y horario</small></div></li>
+          <li><span>02</span><div><strong>Atender</strong><small>Visita en sitio</small></div></li>
+          <li><span>03</span><div><strong>Cerrar</strong><small>Evidencia e historial</small></div></li>
+        </ol>
+      </aside>
+    </div>
+  }
+</main>
+<footer>
+  <span>TrazaVisita · ZooBeriah Systems</span>
+  <div class="connection" aria-live="polite"><span class="dot" [class.online]="!!health.health()"></span>
+    @if (health.loading()) {Comprobando conexión…}
+    @else if (health.health()) {Servicio disponible}
+    @else if (health.error()) {Servicio sin conexión <button class="back" (click)="health.refresh()">Reintentar</button>}
+    @else {Estado del servicio}
+  </div>
+</footer>

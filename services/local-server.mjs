@@ -1,4 +1,4 @@
-process.env.PRODUCT_SLUG ??= 'servicios-en-campo';
+process.env.PRODUCT_SLUG ??= 'trazavisita';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {handler} from './health/index.mjs';

@@ -1,5 +1,5 @@
 {
-  "name": "servicios-en-campo",
+  "name": "trazavisita",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,9 @@
     "node": ">=24.15.0 <25"
   },
   "scripts": {
-    "test": "node --test services/health/index.test.mjs services/domain/*.test.mjs tools/*.test.mjs",
+    "test": "node --test \"services/*/*.test.mjs\" \"tools/*.test.mjs\"",
+    "package:web": "node tools/package-web.mjs",
+    "smoke:web": "node tools/smoke-web.mjs",
     "check:config": "node tools/check-config.mjs",
     "test:web": "npm --prefix web test -- --watch=false",
     "build:web": "npm --prefix web run build",
