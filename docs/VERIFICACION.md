@@ -1,5 +1,18 @@
 # Verificación de TrazaVisita
 
+## Beta por invitación · 3 de diciembre de 2026 (Ciudad de México)
+
+Las APIs y los frontends de development y testing se instalaron con los commits previamente aprobados c71d881 y 5057878. En ambos ambientes se comprobó TLS con el subdominio real, Angular SSR en la portada y el callback, el bundle JavaScript, configuración pública, health del ambiente y 401 en sesión anónima. Los usuarios de prueba accedieron por el flujo de código + PKCE de Cognito. En el navegador se comprobó la creación, la recuperación del conflicto sin perder el formulario y el cierre con evidencia. El piloto de API usó organizaciones sintéticas independientes.
+
+| Piloto | Órdenes | Reservas aceptadas / conflictos | Duplicados por reintento | Descarga S3 | Historial del cierre | Duración del recorrido de API |
+| --- | ---: | --- | ---: | --- | ---: | ---: |
+| development | 2 | 1 / 1 | 0 | 68 bytes idénticos | 4 eventos | 8,139 s |
+| testing | 2 | 1 / 1 | 0 | 68 bytes idénticos | 4 eventos | 8,275 s |
+
+Las duraciones son de un recorrido sintético por ambiente. El informe de [recuperación y costos](beta-recuperacion.md) registra por separado la prueba de restauración y el período de facturación consultado. El acceso de la beta es por invitación; las credenciales del propietario se entregan fuera de Git.
+
+## Preparación previa al despliegue
+
 El 3 de diciembre de 2026 se verificaron las plantillas SAM de API y web con cfn-lint 1.60.1. La transformación de SAM protege nueve operaciones con Cognito JWT y conserva público el health. El build de Angular y el paquete SSR se comprobaron invocando la Lambda localmente: HTML para la portada y el callback, configuración de Cognito, archivo JS y favicon.
 
 Con usuarios y órdenes sintéticos se verificaron en DynamoDB Local la exclusión de dos reservas simultáneas, reintentos con la misma clave, versiones antiguas, historial, altas concurrentes de membresía y revocación. En Edge se recorrieron la creación, el conflicto de asignación, la visita y el cierre en escritorio y móvil con la API y el almacenamiento simulados. La firma de S3 se probó con el SDK y credenciales sintéticas. Quedan pendientes el login de Cognito, la transferencia de evidencia en S3, el dominio público y el piloto contra AWS real.

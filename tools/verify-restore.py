@@ -62,7 +62,7 @@ def verify(org, order_id):
     backup = ddb.create_backup(TableName=source, BackupName="trazavisita-beta-" + identifier)["BackupDetails"]
     arn = backup["BackupArn"]
     check(arn.startswith(source_arn + "/backup/"), "El backup no corresponde a la tabla fuente.")
-    print(json.dumps({"backupArn": arn, "restoreTarget": target}), flush=True)
+    print(json.dumps({"startedUtc": start.isoformat(), "operation": identifier}), flush=True)
     expires = time.monotonic() + 1800
     while ddb.describe_backup(BackupArn=arn)["BackupDescription"]["BackupDetails"]["BackupStatus"] != "AVAILABLE":
         check(time.monotonic() < expires, "Tiempo agotado esperando al backup.")
@@ -98,8 +98,7 @@ def verify(org, order_id):
     else:
         raise RuntimeError("No se confirmó la eliminación del backup temporal.")
     check(ddb.describe_table(TableName=source)["Table"]["TableStatus"] == "ACTIVE", "Tabla original no activa.")
-    return {**result, "sourceTable": source, "backupArn": arn, "restoreTarget": target,
-            "requestedUtc": start.isoformat(), "backupAvailableUtc": available.isoformat(),
+    return {**result, "requestedUtc": start.isoformat(), "backupAvailableUtc": available.isoformat(),
             "verifiedUtc": verified.isoformat(), "verificationSeconds": round((verified - start).total_seconds()),
             "restoredTableDeleted": True, "temporaryBackupDeleted": True, "sourceActive": True}
 
