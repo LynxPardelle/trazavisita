@@ -9,7 +9,7 @@ Las APIs y los frontends de development y testing se instalaron con los commits 
 | development | 2 | 1 / 1 | 0 | 68 bytes idénticos | 4 eventos | 8,139 s |
 | testing | 2 | 1 / 1 | 0 | 68 bytes idénticos | 4 eventos | 8,275 s |
 
-Las duraciones son de un recorrido sintético por ambiente. El informe de [recuperación y costos](beta-recuperacion.md) registra por separado la prueba de restauración y el período de facturación consultado. El acceso de la beta es por invitación; las credenciales del propietario se entregan fuera de Git.
+Las duraciones son de un recorrido sintético por ambiente. El informe de [recuperación y costos](beta-recuperacion.md) registra por separado la prueba de restauración y el período de facturación consultado. En testing se comprobó en Edge que una invitación exige cambiar la contraseña antes de abrir la agenda. Se retiraron los siete usuarios de QA y sus membresías. El acceso de primer uso del propietario se conserva en su perfil de Windows, fuera de Git.
 
 ## Preparación previa al despliegue
 

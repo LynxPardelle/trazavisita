@@ -1,5 +1,7 @@
 # TrazaVisita
 
+La [beta por invitación](https://trazavisita-testing.lynxpardelle.com/) está disponible en el ambiente de pruebas. Usa una cuenta de tu equipo y datos sintéticos. En el primer acceso, Cognito solicita cambiar la contraseña temporal. Los coordinadores asignan órdenes y los operadores registran el inicio y el cierre de la visita con evidencia.
+
 Agenda y seguimiento de órdenes de servicio para cuadrillas. Un coordinador crea una orden, asigna una unidad y consulta el historial. El operador inicia la visita, registra evidencia y la cierra. Dominio de producción configurado: `trazavisita.lynxpardelle.com`.
 
 ## Aplicación

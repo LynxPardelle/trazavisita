@@ -68,13 +68,17 @@ def verify(org, order_id):
         check(time.monotonic() < expires, "Tiempo agotado esperando al backup.")
         time.sleep(10)
     available = datetime.now(timezone.utc)
-    target_id = ddb.restore_table_from_backup(TargetTableName=target, BackupArn=arn,
-                                               BillingModeOverride="PAY_PER_REQUEST")["TableDescription"]["TableId"]
+    receipt = ddb.restore_table_from_backup(TargetTableName=target, BackupArn=arn,
+                                            BillingModeOverride="PAY_PER_REQUEST")["TableDescription"]
+    check(receipt["TableName"] == target and receipt.get("RestoreSummary", {}).get("SourceBackupArn", arn) == arn,
+          "AWS devolvió una tabla o un backup inesperado.")
+    target_id = receipt["TableId"]
     wait = {"Delay": 15, "MaxAttempts": 120}
     ddb.get_waiter("table_exists").wait(TableName=target, WaiterConfig=wait)
     restored = ddb.describe_table(TableName=target)["Table"]
-    check(restored["TableId"] == target_id and restored["RestoreSummary"]["SourceBackupArn"] == arn and
-          restored["TableStatus"] == "ACTIVE", "Restauración sin procedencia confirmada.")
+    # DynamoDB may remove RestoreSummary after the table reaches ACTIVE.
+    check(restored["TableId"] == target_id and restored["TableStatus"] == "ACTIVE",
+          "La tabla activa no coincide con el recibo de restauración.")
     try:
         ddb.tag_resource(ResourceArn=restored["TableArn"], Tags=[
             {"Key": "Project", "Value": "TrazaVisita"}, {"Key": "Stage", "Value": "development"}])
@@ -82,9 +86,17 @@ def verify(org, order_id):
         verified = datetime.now(timezone.utc)
     finally:
         actual = ddb.describe_table(TableName=target)["Table"]
-        check(actual["TableId"] == target_id and actual["RestoreSummary"]["SourceBackupArn"] == arn and
+        check(actual["TableId"] == target_id and actual["TableName"] == receipt["TableName"] and
               target == STACK + "-restore-" + identifier and actual["TableArn"] != source_arn, "Limpieza detenida.")
-        ddb.delete_table(TableName=target)
+        for _ in range(60):
+            try:
+                ddb.delete_table(TableName=target)
+                break
+            except ddb.exceptions.ResourceInUseException:
+                # Resource tagging can still be finishing after reads are available.
+                time.sleep(5)
+        else:
+            raise RuntimeError("La tabla temporal sigue ocupada. Revisa la operación antes de eliminarla.")
         ddb.get_waiter("table_not_exists").wait(TableName=target, WaiterConfig=wait)
     ddb.delete_backup(BackupArn=arn)
     for _ in range(90):
