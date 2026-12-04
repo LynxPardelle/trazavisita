@@ -1,5 +1,5 @@
 {
-  "repository": "LynxPardelle/servicios-en-campo",
+  "repository": "LynxPardelle/trazavisita",
   "defaultBranch": "main",
   "environments": {
     "development": "development",
@@ -31,7 +31,7 @@
       "name": "ZooBeriah - promocion por metadatos",
       "target": "actions",
       "source_type": "Repository",
-      "source": "LynxPardelle/servicios-en-campo",
+      "source": "LynxPardelle/trazavisita",
       "enforcement": "active",
       "conditions": {
         "workflow_path": {
@@ -56,10 +56,10 @@
       "updated_at": "2026-11-19T13:12:42.584-06:00",
       "_links": {
         "self": {
-          "href": "https://api.github.com/repos/LynxPardelle/servicios-en-campo/actions/policies/16286"
+          "href": "https://api.github.com/repos/LynxPardelle/trazavisita/actions/policies/16286"
         },
         "html": {
-          "href": "https://github.com/LynxPardelle/servicios-en-campo/settings/actions/rules/16286"
+          "href": "https://github.com/LynxPardelle/trazavisita/settings/actions/rules/16286"
         }
       }
     },
@@ -68,7 +68,7 @@
       "name": "ZooBeriah - eventos de CI y entrega",
       "target": "actions",
       "source_type": "Repository",
-      "source": "LynxPardelle/servicios-en-campo",
+      "source": "LynxPardelle/trazavisita",
       "enforcement": "active",
       "conditions": {
         "workflow_path": {
@@ -95,10 +95,10 @@
       "updated_at": "2026-11-19T13:13:53.190-06:00",
       "_links": {
         "self": {
-          "href": "https://api.github.com/repos/LynxPardelle/servicios-en-campo/actions/policies/16291"
+          "href": "https://api.github.com/repos/LynxPardelle/trazavisita/actions/policies/16291"
         },
         "html": {
-          "href": "https://github.com/LynxPardelle/servicios-en-campo/settings/actions/rules/16291"
+          "href": "https://github.com/LynxPardelle/trazavisita/settings/actions/rules/16291"
         }
       }
     }

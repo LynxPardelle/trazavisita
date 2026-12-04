@@ -1,4 +1,12 @@
-# Verificación de la base
+# Verificación de TrazaVisita
+
+El 3 de diciembre de 2026 se verificaron las plantillas SAM de API y web con cfn-lint 1.60.1. La transformación de SAM protege nueve operaciones con Cognito JWT y conserva público el health. El build de Angular y el paquete SSR se comprobaron invocando la Lambda localmente: HTML para la portada y el callback, configuración de Cognito, archivo JS y favicon.
+
+Con usuarios y órdenes sintéticos se verificaron en DynamoDB Local la exclusión de dos reservas simultáneas, reintentos con la misma clave, versiones antiguas, historial, altas concurrentes de membresía y revocación. En Edge se recorrieron la creación, el conflicto de asignación, la visita y el cierre en escritorio y móvil con la API y el almacenamiento simulados. La firma de S3 se probó con el SDK y credenciales sintéticas. Quedan pendientes el login de Cognito, la transferencia de evidencia en S3, el dominio público y el piloto contra AWS real.
+
+El nombre de producto y el repositorio cambiaron a TrazaVisita. GitHub conservó el ID 1464552661 y las tres reglas activas. Los enlaces de noviembre que siguen corresponden al nombre anterior. Las futuras verificaciones de entrega deben registrar SHA, ambiente y resultado.
+
+# Verificación histórica de la base
 
 Fecha: 2026-11-19.
 

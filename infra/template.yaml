@@ -1,12 +1,21 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Servicios en Campo - base serverless por ambiente, sin rutas de negocio.
+Description: TrazaVisita - identidad, operaciones y evidencia por ambiente.
 Parameters:
   Stage:
     Type: String
     Default: development
     AllowedValues: [development, testing, production]
+Mappings:
+  SiteHosts:
+    development:
+      Host: trazavisita-dev.lynxpardelle.com
+    testing:
+      Host: trazavisita-testing.lynxpardelle.com
+    production:
+      Host: trazavisita.lynxpardelle.com
 Conditions:
+  IsDevelopment: !Equals [!Ref Stage, development]
   IsProduction: !Equals [!Ref Stage, production]
 Globals:
   Function:
@@ -17,12 +26,70 @@ Globals:
     Environment:
       Variables:
         STAGE: !Ref Stage
-        PRODUCT_SLUG: servicios-en-campo
+        PRODUCT_SLUG: trazavisita
 Resources:
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          RequireUppercase: true
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      SupportedIdentityProviders: [COGNITO]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid]
+      CallbackURLs:
+        - !Sub
+          - https://${SiteHost}/auth/callback
+          - SiteHost: !FindInMap [SiteHosts, !Ref Stage, Host]
+        - !If [IsDevelopment, 'http://localhost:4200/auth/callback', !Ref 'AWS::NoValue']
+      LogoutURLs:
+        - !Sub
+          - https://${SiteHost}/
+          - SiteHost: !FindInMap [SiteHosts, !Ref Stage, Host]
+        - !If [IsDevelopment, 'http://localhost:4200/', !Ref 'AWS::NoValue']
+      AccessTokenValidity: 15
+      IdTokenValidity: 15
+      RefreshTokenValidity: 1
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Sub trazavisita-${Stage}-${AWS::AccountId}-${AWS::Region}
   ProductApi:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: $default
+      Auth:
+        DefaultAuthorizer: CognitoJwt
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: '$request.header.Authorization'
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${UserPool}
+              audience: [!Ref UserPoolClient]
+            AuthorizationScopes: [openid]
       DefaultRouteSettings:
         ThrottlingBurstLimit: 20
         ThrottlingRateLimit: 10
@@ -65,6 +132,214 @@ Resources:
             Path: /api/health
             Method: GET
             PayloadFormatVersion: '2.0'
+            Auth:
+              Authorizer: NONE
+  SessionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /zooberiah/${AWS::StackName}/session
+      RetentionInDays: 14
+  SessionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SessionResources
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt SessionLogGroup.Arn
+              - Effect: Allow
+                Action: dynamodb:Query
+                Resource: !GetAtt MembershipsTable.Arn
+  SessionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../services/
+      Handler: identity/handler.handler
+      Timeout: 15
+      MemorySize: 256
+      Role: !GetAtt SessionRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref SessionLogGroup
+      Environment:
+        Variables:
+          MEMBERSHIPS_TABLE: !Ref MembershipsTable
+      Events:
+        Session:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Method: GET
+            Path: /api/session
+  DispatchLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /zooberiah/${AWS::StackName}/dispatch
+      RetentionInDays: 14
+  DispatchRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: DispatchResources
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt DispatchLogGroup.Arn
+              - Effect: Allow
+                Action: dynamodb:Query
+                Resource: !GetAtt MembershipsTable.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:Query, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:ConditionCheckItem]
+                Resource: !GetAtt OperationsTable.Arn
+  DispatchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../services/
+      Handler: dispatch/handler.handler
+      Timeout: 15
+      MemorySize: 256
+      Role: !GetAtt DispatchRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref DispatchLogGroup
+      Environment:
+        Variables:
+          MEMBERSHIPS_TABLE: !Ref MembershipsTable
+          OPERATIONS_TABLE: !Ref OperationsTable
+      Events:
+        List:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Method: GET
+            Path: /api/orders
+        Create:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Method: POST
+            Path: /api/orders
+        Assign:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Method: POST
+            Path: /api/orders/{orderId}/assign
+        Transition:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Method: POST
+            Path: /api/orders/{orderId}/transition
+        History:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Method: GET
+            Path: /api/orders/{orderId}/history
+  EvidenceLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /zooberiah/${AWS::StackName}/evidence
+      RetentionInDays: 14
+  EvidenceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: EvidenceResources
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt EvidenceLogGroup.Arn
+              - Effect: Allow
+                Action: dynamodb:Query
+                Resource: !GetAtt MembershipsTable.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:ConditionCheckItem]
+                Resource: !GetAtt OperationsTable.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion, s3:PutObject]
+                Resource: !Sub '${EvidenceBucket.Arn}/evidence/*'
+  EvidenceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../services/
+      Handler: evidence/handler.handler
+      Timeout: 15
+      MemorySize: 256
+      Role: !GetAtt EvidenceRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref EvidenceLogGroup
+      Environment:
+        Variables:
+          MEMBERSHIPS_TABLE: !Ref MembershipsTable
+          OPERATIONS_TABLE: !Ref OperationsTable
+          EVIDENCE_BUCKET: !Ref EvidenceBucket
+      Events:
+        RequestUpload:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Method: POST
+            Path: /api/orders/{orderId}/evidence
+        Confirm:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Method: POST
+            Path: /api/orders/{orderId}/evidence/{evidenceId}/confirm
+        Download:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Method: GET
+            Path: /api/orders/{orderId}/evidence/{evidenceId}
+  MembershipsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: !If [IsProduction, true, false]
   OperationsTable:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
@@ -93,6 +368,16 @@ Resources:
       OwnershipControls:
         Rules:
           - ObjectOwnership: BucketOwnerEnforced
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: ['*']
+            AllowedMethods: [POST, GET]
+            AllowedOrigins:
+              - !Sub
+                - https://${SiteHost}
+                - SiteHost: !FindInMap [SiteHosts, !Ref Stage, Host]
+              - !If [IsDevelopment, 'http://localhost:4200', !Ref 'AWS::NoValue']
+            MaxAge: 300
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -122,6 +407,18 @@ Resources:
               Bool:
                 aws:SecureTransport: false
 Outputs:
+  ProductApiId:
+    Value: !Ref ProductApi
+  CognitoDomain:
+    Value: !Sub https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com
+  ClientId:
+    Value: !Ref UserPoolClient
+  AuthScope:
+    Value: openid
+  UserPoolId:
+    Value: !Ref UserPool
+  MembershipsTableName:
+    Value: !Ref MembershipsTable
   HealthUrl:
     Value: !Sub https://${ProductApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/api/health
   Stage:

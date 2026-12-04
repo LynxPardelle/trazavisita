@@ -1,46 +1,21 @@
-# Operación de Servicios en Campo
+# Operación de TrazaVisita
 
-## Estado inicial
+Los stacks del API se llaman `trazavisita-development`, `trazavisita-testing` y `trazavisita-production`. Los de web añaden el sufijo `-web`. Cada uno utiliza la rama asignada en [promoción](promocion.md). Preparar las dependencias y comprobar el paquete con el [recorrido local](BASE-LOCAL.md).
 
-La preparación contiene código local, plantilla y planes. No acredita un despliegue ni un flujo comercial operativo. El health sólo valida que su handler responde; no acredita identidad, datos ni disponibilidad de servicios futuros.
+## Entrega por ambiente
 
-## Mapa de ambientes
+El job de entrega de `.github/workflows/ci.yml` requiere CI satisfactorio y la variable de repositorio `ENABLE_AWS_DEPLOY=true`. La preparación mantiene el interruptor desactivado. Configurar en cada GitHub Environment autorizado:
 
-Usar `infra/environments.json`. development y testing nunca usan datos de producción. Cada stack debe tener su rol y credenciales OIDC acotados al ambiente. El registro de variables, secretos y permisos AWS se realiza cuando se configure el despliegue; no incluir valores reales en Git.
+| Variable | Uso |
+| --- | --- |
+| AWS_REGION, AWS_DEPLOY_ROLE_ARN | Región de ejecución y rol OIDC, restringido al repositorio, ambiente y recursos de los dos stacks. |
+| WEB_CERTIFICATE_ARN | Certificado emitido en us-east-1 que cubra el host exacto. |
+| WEB_HOSTED_ZONE_ID | Zona pública de lynxpardelle.com que recibirá únicamente los alias A y AAAA del ambiente. |
 
-## Validación local
+Revisar el change set de ambos stacks antes de activar la entrega. El workflow despliega la API, comprueba health y pasa sus outputs de cliente, dominio Cognito y API al stack web. Usa el mismo paquete SSR que pasó CI. La comprobación pública espera HTML renderizado, el identificador de ambiente en health y 401 de sesión sin token. El bucket de evidencia permite cargas del origen exacto del frontend.
 
-```powershell
-node --test services/domain/order.test.mjs
-npm --prefix web ci
-npm --prefix web run build
-```
+## Recuperación y datos
 
-Validar la plantilla con AWS SAM o cfn-lint antes de crear cambios. La suite de infraestructura y CI de la raíz comprueba también las convenciones compartidas.
+Revertir el commit por el mismo carril. Recuperar una versión previa del frontend junto con la API compatible. Las tablas y el bucket retenidos conservan datos y generan costos aun después de retirar código. Definir la caducidad de las versiones de evidencia y el acceso administrativo antes del piloto con clientes. Comprobar DynamoDB PITR de producción y la restauración a una tabla separada. Para el piloto sintético, registrar el backup utilizado en development/testing, donde PITR no se habilita por defecto. Las URLs firmadas, tokens y datos de órdenes quedan fuera de logs e informes.
 
-## Despliegue futuro
-
-Después de configurar la cuenta y rol del ambiente, revisar el change set desde `infra/`:
-
-```powershell
-sam build --config-env development
-sam deploy --config-env development
-```
-
-El `samconfig.toml` local a `infra/` fija stack y Stage. Repetir con `testing` o `production` sólo después de la promoción correcta y con el rol de ese ambiente. La confirmación de cambios queda activada. La preparación no ejecuta estos comandos.
-
-## Señales y recuperación
-
-- Comprobar `HealthUrl` tras cada despliegue; debe devolver `status=ok`, el producto correcto y Stage esperado.
-- Medir errores, throttling y latencia de Lambda/API por stack. No registrar cuerpos con datos de clientes ni tokens.
-- Revertir código usando el artefacto previo de ese ambiente y un nuevo change set revisado. No restaurar una tabla completa encima de datos nuevos.
-- Probar la restauración DynamoDB hacia una tabla aparte antes del piloto. PITR de producción genera costos; development/testing lo tienen desactivado en esta base.
-- La tabla y el bucket tiene retención al borrar el stack. Inventariar y limpiar recursos retenidos con un procedimiento explícito; destruir el stack no equivale a limpiar los datos.
-- Definir el plazo y acceso de evidencia antes del piloto. S3 versionado conserva versiones antiguas; no hay borrado automático configurado.
-
-## Primer piloto
-
-Crear orden → asignar unidad libre → iniciar visita → adjuntar evidencia → cerrar orden → consultar historial.
-
-Ejecutarlo con usuarios y datos sintéticos primero en development, luego en testing. Exigir pruebas de acceso cruzado, reintentos, concurrencia y restauración. La promoción a main queda condicionada a evidencia del piloto y al control de ramas.
-
+El [plan](../plan/architecture-foundation-1.md) especifica el orden para verificar aislamiento, reservas concurrentes y cierre con evidencia. La identidad de aplicación se administra mediante [membresías](membresias.md).

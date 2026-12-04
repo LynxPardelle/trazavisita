@@ -1,0 +1,12 @@
+import { cp, readFile, readdir, writeFile } from 'node:fs/promises';
+const dist = new URL('../web/dist/trazavisita/', import.meta.url);
+await readFile(new URL('server/server.mjs', dist));
+const browser = new URL('browser/', dist);
+const entries = await readdir(browser, { recursive: true, withFileTypes: true });
+const files = entries.filter(e => e.isFile() && /\.(js|css|ico|woff2|png|webp|svg)$/i.test(e.name));
+const { relative, join, sep } = await import('node:path');
+const { fileURLToPath } = await import('node:url');
+const assets = files.map(e => '/' + relative(fileURLToPath(browser), join(e.parentPath, e.name)).split(sep).join('/')).sort();
+if (!assets.some(file => file.endsWith('.js'))) throw new Error('Falta el bundle del navegador');
+await writeFile(new URL('assets.json', dist), JSON.stringify(assets));
+await cp(new URL('../services/web/index.mjs', import.meta.url), new URL('index.mjs', dist));
