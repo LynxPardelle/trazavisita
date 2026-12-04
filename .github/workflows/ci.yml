@@ -111,7 +111,7 @@ jobs:
           key=$(jq -er --arg part "$part" '.[$part]' .release/keys.json)
           aws s3 cp ".release/$part.zip" "s3://$SAM_ARTIFACT_BUCKET/$key" --only-show-errors
         done
-        sam deploy --template-file .release/template.yaml --stack-name "trazavisita-$DEPLOY_STAGE" --s3-bucket "$SAM_ARTIFACT_BUCKET" --s3-prefix "trazavisita/$DEPLOY_STAGE" --role-arn "$AWS_CFN_ROLE_ARN" --capabilities CAPABILITY_IAM --no-confirm-changeset --no-fail-on-empty-changeset --tags Product=TrazaVisita "Stage=$DEPLOY_STAGE" --parameter-overrides "Stage=$DEPLOY_STAGE"
+        sam deploy --template-file .release/template.yaml --stack-name "trazavisita-$DEPLOY_STAGE" --s3-bucket "$SAM_ARTIFACT_BUCKET" --s3-prefix "trazavisita/$DEPLOY_STAGE" --role-arn "$AWS_CFN_ROLE_ARN" --capabilities CAPABILITY_IAM --no-confirm-changeset --no-fail-on-empty-changeset --tags Project=TrazaVisita Product=TrazaVisita "Stage=$DEPLOY_STAGE" --parameter-overrides "Stage=$DEPLOY_STAGE"
     - name: Comprobar salud del backend
       run: |
         stack=$(node --input-type=module -e "import fs from 'node:fs'; console.log(JSON.parse(fs.readFileSync('infra/environments.json'))[process.env.DEPLOY_STAGE].stackName)")
@@ -125,7 +125,7 @@ jobs:
         stack="trazavisita-$DEPLOY_STAGE"
         outputs=$(aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0].Outputs' --output json)
         output() { jq -er --arg key "$1" '.[] | select(.OutputKey == $key) | .OutputValue' <<<"$outputs"; }
-        sam deploy --template-file .release/web.yaml --stack-name "$stack-web" --s3-bucket "$SAM_ARTIFACT_BUCKET" --s3-prefix "trazavisita/$DEPLOY_STAGE" --role-arn "$AWS_CFN_ROLE_ARN" --tags Product=TrazaVisita "Stage=$DEPLOY_STAGE" --capabilities CAPABILITY_IAM --no-confirm-changeset --no-fail-on-empty-changeset \
+        sam deploy --template-file .release/web.yaml --stack-name "$stack-web" --s3-bucket "$SAM_ARTIFACT_BUCKET" --s3-prefix "trazavisita/$DEPLOY_STAGE" --role-arn "$AWS_CFN_ROLE_ARN" --tags Project=TrazaVisita Product=TrazaVisita "Stage=$DEPLOY_STAGE" --capabilities CAPABILITY_IAM --no-confirm-changeset --no-fail-on-empty-changeset \
           --parameter-overrides "Stage=$DEPLOY_STAGE" "ApiId=$(output ProductApiId)" "CognitoDomain=$(output CognitoDomain)" "ClientId=$(output ClientId)" "CertificateArn=$WEB_CERTIFICATE_ARN" "HostedZoneId=$WEB_HOSTED_ZONE_ID"
         site=$(aws cloudformation describe-stacks --stack-name "$stack-web" --query "Stacks[0].Outputs[?OutputKey=='SiteUrl'].OutputValue | [0]" --output text)
         curl --fail --retry 6 --retry-all-errors --silent --show-error "$site/" | grep 'ng-server-context=' > /dev/null
