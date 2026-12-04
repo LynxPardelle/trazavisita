@@ -154,7 +154,7 @@ export async function syntheticPilot(fixture) {
   const { events } = (await api(operator, 'GET', base + '/history')).data;
   check(events.map(e => e.status).join(',') === 'requested,assigned,in_progress,completed' && events[3].actor === op.sub, 'Historial inconsistente');
   await transition(coordinator, route(loser.id), { expectedVersion: 1, to: 'cancelled' }, 'cancel-other');
-  return { ...smoke, run, createdOrders: 2, successfulAssignments: success.length, schedulingConflicts: conflict.length,
+  return { ...smoke, run, organizationId: coord.organizationId, completedOrderId: winner.id, finishedAt: new Date().toISOString(), createdOrders: 2, successfulAssignments: success.length, schedulingConflicts: conflict.length,
     duplicateOrders: 0, rejectedStaleVersions: 1, scopedListsVerified: 3, confirmedEvidenceBytes: bytes.length,
     historyEvents: events.length, completedOrders: 1, cancelledOrders: 1, durationMs: Date.now() - started };
 }
