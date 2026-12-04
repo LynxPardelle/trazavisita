@@ -17,6 +17,8 @@ export function assignOrder(order, command, occupiedSlots = []) {
   if (order.status !== 'requested') throw new Error('INVALID_TRANSITION');
   if (typeof command.unitId !== 'string' || !command.unitId.trim()) throw new Error('INVALID_ASSIGNMENT');
   const requested = schedule(command.startsAt, command.endsAt);
+  const quarterHour = 15 * 60 * 1000;
+  if (requested.start % quarterHour || requested.end % quarterHour || requested.end - requested.start > 32 * quarterHour) throw new Error('INVALID_SCHEDULE');
   for (const slot of occupiedSlots) {
     if (slot.organizationId !== order.organizationId || slot.unitId !== command.unitId) continue;
     const occupied = schedule(slot.startsAt, slot.endsAt);

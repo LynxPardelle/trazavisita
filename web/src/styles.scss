@@ -1,1 +1,108 @@
-:root{font-family:system-ui,sans-serif;color:#192e38;background:#f2f5f3;color-scheme:light}body{margin:0}main{max-width:60rem;margin:auto;padding:clamp(1.2rem,5vw,4rem)}.brand{font-weight:700;color:#246554;letter-spacing:.07em}h1{font-size:clamp(2rem,6vw,3.5rem);line-height:1.12;max-width:19ch}.lead{font-size:1.2rem;max-width:52ch;line-height:1.6}section{background:white;border:1px solid #cddad5;border-radius:.7rem;margin:1.5rem 0;padding:1.5rem}h2{margin-top:0;font-size:1.2rem}button{background:#175d4d;border:0;border-radius:.35rem;color:white;padding:.8rem 1.1rem;font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #c9740d;outline-offset:3px}button:disabled{opacity:.65;cursor:wait}
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #122f35;
+  background: #f6f5ed;
+  color-scheme: light;
+  --ink: #122f35;
+  --deep: #163e40;
+  --muted: #52665f;
+  --line: #c3cdc0;
+  --lime: #d9f477;
+}
+* {box-sizing: border-box}
+body {margin: 0}
+button, input, textarea, select {font: inherit}
+button {cursor: pointer}
+button:disabled {cursor: default; opacity: .6}
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {outline: 3px solid #26766f; outline-offset: 3px}
+app-workspace {min-height: 100svh; display: flex; flex-direction: column}
+main, .masthead, footer {width: min(78rem, 100%); margin-inline: auto; padding-inline: clamp(1rem, 5vw, 4.5rem)}
+main {flex: 1}
+.masthead, footer, .connection, .identity, .account, .workhead, .section-title, .route-header {display: flex; align-items: center; justify-content: space-between; gap: 1rem}
+.masthead {padding-block: 1.5rem; border-bottom: 1px solid var(--line)}
+.identity {font-size: 1.55rem; font-weight: 750; letter-spacing: -.07em; gap: .65rem}
+.logo {width: 2rem; height: 2rem; background: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 2px}
+.logo i {display: block; width: 5px; height: 16px; transform: skew(-17deg); background: var(--lime)}
+.logo i + i {height: 10px; align-self: start; margin-top: 8px}
+.company, .account, footer, small {color: var(--muted); font-size: .88rem}
+.entry {display: grid; grid-template-columns: 1.13fr .87fr; align-items: center; gap: clamp(2.5rem, 8vw, 8.5rem); padding: clamp(3rem, 8vw, 7.5rem) 0}
+.eyebrow, .route-header {font-family: ui-monospace, Consolas, monospace; text-transform: uppercase; font-size: .74rem; letter-spacing: .075em; font-weight: 650}
+.eyebrow {color: #466459; margin: 0 0 1rem}
+h1, h2, h3, p {margin-top: 0}
+h1, h2, h3 {line-height: 1.05; text-wrap: balance}
+h1, h2 {letter-spacing: -.06em}
+.entry h1 {font-size: clamp(3.5rem, 7.6vw, 6.5rem); line-height: .96; font-weight: 650; margin: 0 0 1.6rem}
+h1 em {font-family: Georgia, serif; color: #416d52; font-weight: 500}
+.intro {font-size: clamp(1.04rem, 1.8vw, 1.2rem); line-height: 1.55; max-width: 34rem; color: #42564f}
+.primary, .secondary, .danger {display: inline-flex; align-items: center; justify-content: center; gap: .75rem; min-height: 2.75rem; border: 1px solid transparent; border-radius: .3rem; padding: .65rem 1.15rem; font-weight: 650}
+.primary {color: white; background: var(--deep)}
+.primary:hover:enabled {background: #245653}
+.entry-button {margin-top: .5rem; min-height: 3rem; gap: 2.1rem}
+.entry-button span {color: var(--lime); font-size: 1.2rem}
+.secondary {background: transparent; color: var(--ink); border-color: #97aba1}
+.danger {background: #8b3125; color: white}
+.back {background: transparent; border: none; padding: .6rem 0; color: #305f51; font-weight: 650; text-decoration: underline; text-underline-offset: 3px}
+.route-sheet {padding: clamp(1.4rem, 4vw, 3rem); color: #fff; background-color: #1b4645; background-image: linear-gradient(#cce6bd0a 1px, transparent 1px), linear-gradient(90deg,#cce6bd0a 1px, transparent 1px); background-size: 1.35rem 1.35rem; border-radius: .4rem}
+.route-header {color: #d6ebcd; font-size: .66rem; border-bottom: 1px solid #749182; padding-bottom: .8rem}
+.cross {font-size: 1.3rem; color: var(--lime)}
+.route-sheet h2 {font-size: clamp(1.8rem,3.4vw,2.7rem); font-weight: 550; margin: 2rem 0 1.7rem}
+.route-stops {list-style: none; padding: 0; margin: 0}
+.route-stops li {position: relative; display: flex; align-items: start; gap: 1.2rem; padding: 0 0 1.75rem}
+.route-stops li:last-child {padding-bottom: 0}
+.route-stops li:not(:last-child)::after {content: ''; position: absolute; width: 1px; background: #aec09d; left: 1.15rem; top: 2.35rem; bottom: 0}
+.route-stops li > span {background: #254e47; border: 1px solid #acc49d; color: var(--lime); border-radius: 50%; min-width: 2.35rem; height: 2.35rem; display: grid; place-items: center; font: .8rem ui-monospace, monospace}
+.route-stops li:last-child > span {color: var(--ink); background: var(--lime); border-color: var(--lime)}
+.route-stops strong, .route-stops small {display: block}
+.route-stops strong {font-size: 1.1rem; font-weight: 600}
+.route-stops small {color: #c9dcce; margin-top: .2rem}
+footer {margin-top: 1.5rem; padding-block: 1.25rem; border-top: 1px solid var(--line)}
+.connection {gap: .5rem}
+.dot {background: #7a837b; width: .55rem; height: .55rem; border-radius: 50%; display: inline-block}
+.online {background: #437844}
+.workhead {padding: clamp(2rem,4vw,3.9rem) 0 1.6rem}
+.workhead h1 {font-size: clamp(2.4rem,5vw,4rem); margin: 0}
+.workhead .eyebrow {margin-bottom: .5rem}
+.sheet {padding: clamp(1rem,3vw,2.2rem); border: 1px solid var(--line); background: #fffef8; border-radius: .35rem; overflow-wrap: anywhere}
+.sheet h2 {font-size: clamp(1.5rem,3vw,2.2rem); margin: .75rem 0}
+.sheet h3 {margin: 1.8rem 0 1rem}
+.sheet > .back {display: block; margin-bottom: .75rem}
+.fields, .filters, .pair {display: grid; gap: 1rem}
+.fields {max-width: 40rem; margin-block: 1.25rem}
+.fields button {justify-self: start}
+.pair, .filters {grid-template-columns: 1fr 1fr}
+.filters {grid-template-columns: minmax(0,1fr) minmax(11rem,.4fr); margin: 1.5rem 0}
+label {display: grid; gap: .4rem; font-weight: 600; font-size: .92rem}
+input, textarea, select {border: 1px solid #93a499; border-radius: .25rem; color: var(--ink); background: #fff; padding: .65rem .8rem; min-height: 2.7rem; min-width: 0; width: 100%}
+.feedback {padding: .8rem 1rem; border-left: 3px solid; font-size: .95rem; line-height: 1.45; margin-block: 1rem}
+.error {color: #842d1d; background: #fff0e6}
+.success {color: #255239; background: #e1eddb}
+.order {border: 0; border-top: 1px solid var(--line); background: none; color: inherit; padding: 1rem 0; width: 100%; text-align: left; display: grid; gap: 1rem; align-items: center; grid-template-columns: minmax(0,1fr) minmax(7rem,.45fr) 7rem 1rem}
+.order:hover {background: #f2f5e9}
+.order-main {display: grid; gap: .3rem}
+.order-main > span, .scheduled, .empty p, .history li span {font-size: .9rem; color: var(--muted)}
+.pill {display: inline-block; width: fit-content; margin: .35rem 0; border-radius: 2rem; background: #e8e9de; color: #444d40; padding: .3rem .65rem; font-size: .78rem; font-weight: 650; white-space: nowrap}
+[data-status="in_progress"] {background: #d9edf1; color: #1b5363}
+[data-status="completed"] {background: #dfecd4; color: #375531}
+[data-status="assigned"] {background: #f9e8b8; color: #714e10}
+.metadata {display: flex; flex-wrap: wrap; gap: 1.15rem 2.5rem; padding-block: 1rem; border-block: 1px solid var(--line)}
+dt {color: var(--muted); font-size: .8rem}
+dd {margin: .3rem 0 0}
+.empty {text-align: center; padding: 2rem .4rem}
+.history {border-top: 1px solid var(--line); margin-top: 2rem}
+.history ol {padding-inline-start: 1.25rem}
+.history li {margin-bottom: .65rem}.history li span {display: block}
+@media (max-width: 670px) {
+  .entry {grid-template-columns: 1fr; gap: 2.6rem}.route-sheet {max-width: 31rem}
+  .entry h1 {font-size: clamp(3.6rem,12vw,5rem)}
+  footer, .workhead {flex-wrap: wrap}
+  .pair, .filters {grid-template-columns: 1fr}
+  .order {grid-template-columns: minmax(0,1fr) auto; gap: .35rem .75rem}
+  .order-main {grid-column: 1; grid-row: 1}.scheduled {grid-column: 1; grid-row: 2}
+  .order .pill {grid-column: 2; grid-row: 1 / 3}.order > span:last-child {display: none}
+  .company {font-size: .75rem}.identity {font-size: 1.3rem}
+}
+
+.section-title .secondary {flex-shrink: 0; white-space: nowrap}
+@media (max-width: 380px) {
+  .section-title {flex-wrap: wrap}
+}
