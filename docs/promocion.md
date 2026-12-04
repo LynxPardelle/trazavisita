@@ -12,9 +12,13 @@ El control de origen usa pull_request_target de metadatos exclusivamente, sin ch
 
 Se conserva el modelo de cero aprobaciones obligatorias de la primera ronda para que un propietario individual pueda promover. Estas reglas exigen PR, origen y pruebas; no acreditan revisión humana independiente. El administrador puede modificar las reglas. development admite integración directa y PR desde feature.
 
-## Conexión AWS pendiente
+## Entrega en AWS
 
-El deploy está desactivado por defecto: sólo se habilita con ENABLE_AWS_DEPLOY=true como variable de repositorio después de configurar y probar los ambientes. AWS_DEPLOY_ROLE_ARN y AWS_REGION son variables de cada GitHub Environment; no se almacenan claves AWS de larga duración. El rol debe aceptar OIDC aud=sts.amazonaws.com y sub=repo:LynxPardelle/trazavisita:environment:<ambiente>, limitado a su stack y recursos.
+La primera instalación de los stacks de API y web se realiza con la identidad de plataforma. Los cambios que alteren recursos, permisos, DNS o Cognito también requieren esa identidad. Para las entregas habituales, GitHub asume el rol OIDC de su ambiente y pasa únicamente su rol de ejecución a CloudFormation. Ese rol actualiza las Lambdas del producto. Los paquetes se leen y escriben en el prefijo `trazavisita/<ambiente>/` del bucket de artefactos.
+
+El bootstrap comprueba la cuenta de AWS, los identificadores inmutables del repositorio, el proveedor OIDC y la política de rama del environment. El subject actual tiene la forma `repo:LynxPardelle@74871143/trazavisita@1464552661:environment:<ambiente>` y la audiencia es `sts.amazonaws.com`. Desde la raíz, `node infra/bootstrap/ci-roles.mjs development` muestra las políticas. Con `--apply` crea o reconcilia los dos roles y verifica seis variables del environment: `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN`, `AWS_CFN_ROLE_ARN`, `SAM_ARTIFACT_BUCKET`, `WEB_CERTIFICATE_ARN` y `WEB_HOSTED_ZONE_ID`. Sustituye `development` por `testing` o `production` para aplicar el alcance correspondiente.
+
+La entrega automática queda sujeta a `ENABLE_AWS_DEPLOY`. Los change sets generados por CI usan el prefijo `samcli-deploy`. Para operaciones de plataforma, usa otro nombre de change set y ciérralo tras la revisión. Para cambiar recursos después de asociar el rol de ejecución limitado al stack, especifica una identidad de ejecución de plataforma autorizada al preparar el change set.
 
 El job depende de CI y comprueba la rama. Despliega primero el backend y después el stack web del ambiente con el paquete SSR verificado. Comprueba health, HTML y el rechazo de una sesión anónima. El certificado y la zona se especifican mediante WEB_CERTIFICATE_ARN y WEB_HOSTED_ZONE_ID del ambiente.
 

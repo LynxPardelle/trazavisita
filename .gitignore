@@ -4,6 +4,7 @@ node_modules/
 **/.angular/
 **/.aws-sam/
 coverage/
+.release/
 .env
 .env.*
 !.env.example

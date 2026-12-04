@@ -162,6 +162,9 @@ Resources:
                 Resource: !GetAtt MembershipsTable.Arn
   SessionFunction:
     Type: AWS::Serverless::Function
+    Metadata:
+      BuildProperties:
+        UseNpmCi: true
     Properties:
       CodeUri: ../services/
       Handler: identity/handler.handler
@@ -211,6 +214,9 @@ Resources:
                 Resource: !GetAtt OperationsTable.Arn
   DispatchFunction:
     Type: AWS::Serverless::Function
+    Metadata:
+      BuildProperties:
+        UseNpmCi: true
     Properties:
       CodeUri: ../services/
       Handler: dispatch/handler.handler
@@ -288,6 +294,9 @@ Resources:
                 Resource: !Sub '${EvidenceBucket.Arn}/evidence/*'
   EvidenceFunction:
     Type: AWS::Serverless::Function
+    Metadata:
+      BuildProperties:
+        UseNpmCi: true
     Properties:
       CodeUri: ../services/
       Handler: evidence/handler.handler
@@ -389,6 +398,16 @@ Resources:
               SSEAlgorithm: AES256
       VersioningConfiguration:
         Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: BetaEvidenceRetention
+            Status: Enabled
+            Prefix: evidence/
+            ExpirationInDays: !If [IsProduction, 90, 30]
+            NoncurrentVersionExpiration:
+              NoncurrentDays: !If [IsProduction, 90, 30]
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
   EvidenceBucketPolicy:
     Type: AWS::S3::BucketPolicy
     Properties:

@@ -10,7 +10,6 @@ cached = false
 [development.deploy.parameters]
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
-resolve_s3 = true
 fail_on_empty_changeset = false
 parameter_overrides = "Stage=development"
 
@@ -24,7 +23,6 @@ cached = false
 [testing.deploy.parameters]
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
-resolve_s3 = true
 fail_on_empty_changeset = false
 parameter_overrides = "Stage=testing"
 
@@ -38,7 +36,6 @@ cached = false
 [production.deploy.parameters]
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
-resolve_s3 = true
 fail_on_empty_changeset = false
 parameter_overrides = "Stage=production"
 
