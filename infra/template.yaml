@@ -389,6 +389,16 @@ Resources:
               SSEAlgorithm: AES256
       VersioningConfiguration:
         Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: BetaEvidenceRetention
+            Status: Enabled
+            Prefix: evidence/
+            ExpirationInDays: !If [IsProduction, 90, 30]
+            NoncurrentVersionExpiration:
+              NoncurrentDays: !If [IsProduction, 90, 30]
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
   EvidenceBucketPolicy:
     Type: AWS::S3::BucketPolicy
     Properties:
